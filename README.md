@@ -19,8 +19,6 @@ A full-stack intrusion detection platform. Machine-learning models score network
 
 ## 🖼️ Screenshots
 
-> Add your screenshots to a `docs/screenshots/` folder and update the paths below.
-
 | Analyze | Alerts |
 |---|---|
 | ![Analyze](docs/screenshots/Analyze) | ![Alerts](docs/screenshots/Alerts) |
