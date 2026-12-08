@@ -1,92 +1,185 @@
-# nids.
+# 🛡️ NIDS – Network Intrusion Detection System with an AI Advisory Layer
 
-A supervised detector scores CIC-IDS2017 network flows. Each alert is explained against the benign
-baseline, a **local** language model drafts a short JSON advisory brief from the detector's facts only,
-and an analyst approves or rejects it. Every brief, prompt and decision is stored in an audit trail.
-Everything runs offline.
+A full-stack intrusion detection platform. Machine-learning models score network flows from **CIC-IDS2017**, every alert is explained against normal traffic, a **local LLM (Ollama)** drafts a structured security advisory, and a human analyst **edits, approves or rejects** it. Every prompt, model output and decision is stored in an audit trail.
 
-## Run it
+> 🔗 **Live Demo:** _coming soon_ &nbsp;|&nbsp; 💻 **Stack:** Python · FastAPI · TensorFlow · scikit-learn · React · Ollama · SQLite
 
-```powershell
-python -m venv .venv; .\.venv\Scripts\activate
-pip install -r requirements.txt
-ollama pull qwen2.5:3b          # local LLM (optional - the offline playbook is the fallback)
-python run.py                   # http://127.0.0.1:8000  (builds the UI on first run)
+---
+
+## ✨ Features
+
+- **Three detectors, one switch** – Logistic Regression, Random Forest and a neural network (64-32), all served from one API
+- **Explainable alerts** – each flagged flow shows the 5 features furthest from the benign baseline (z-scores)
+- **AI-drafted advisories** – a local `qwen2.5:3b` model (via Ollama) writes a JSON incident brief from the detector's facts only
+- **Guard-railed LLM output** – JSON-schema validation, one automatic retry, MITRE ATT&CK technique IDs restricted to an allow-list, and an **offline playbook fallback** if the model is unavailable
+- **Human in the loop** – analysts edit, approve or reject drafts; nothing is blocked automatically
+- **Full audit trail** – SQLite stores each prompt, raw model output, final brief and decision
+- **Knowledge base search** – MITRE ATT&CK and NIST SP 800-61r3 indexed for reference (TF-IDF)
+- **Six-page React dashboard** – Analyze, Alerts, Models, Knowledge, Audit, System (light and dark themes)
+
+## 🖼️ Screenshots
+
+> Add your screenshots to a `docs/screenshots/` folder and update the paths below.
+
+| Analyze | Alerts |
+|---|---|
+| ![Analyze](docs/screenshots/analyze.png) | ![Alerts](docs/screenshots/alerts.png) |
+
+| AI Advisory Draft | Audit Trail |
+|---|---|
+| ![Draft](docs/screenshots/draft.png) | ![Audit](docs/screenshots/audit.png) |
+
+## 🏗️ How It Works
+
 ```
+CSV upload (CICFlowMeter format)
+        │
+        ▼
+ Clean + scale (12 features)
+        │
+        ▼
+ LR / Random Forest / DNN  ──►  flagged flows
+        │
+        ▼
+ Top-5 z-score explanation vs benign baseline
+        │
+        ▼
+ Advisory generator:  Ollama (qwen2.5:3b) ─► Gemini (optional) ─► offline playbook
+        │                 └─ schema-validated · retried once · ATT&CK allow-list
+        ▼
+ Analyst edits / approves / rejects  ──►  SQLite audit trail
+```
+
+## 🧰 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| ML | scikit-learn, TensorFlow/Keras, NumPy, pandas |
+| Backend | FastAPI, Uvicorn, Pydantic, SQLite |
+| LLM | Ollama (`qwen2.5:3b`), optional Google Gemini |
+| Frontend | React 18, Vite, Tailwind CSS, Recharts |
+| Testing | pytest (unit, API and regression tests) |
+
+## 📊 Results
+
+Held-out test split, mean ± std over 3 seeds. The threshold is chosen on the **validation** split (maximise F1 subject to benign false-positive rate ≤ 1 %), and the test set is used once.
+
+| Model | Precision | Recall | F1 | ROC-AUC | FPR |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.9400 | 0.7401 | 0.8282 | 0.9485 | 1.03 % |
+| Random Forest | 0.9938 | 0.9849 | 0.9894 | 0.9998 | 0.13 % |
+| Neural Network (64-32) | 0.9841 | 0.9798 | 0.9819 | 0.9995 | 0.34 % |
+
+**Data cleaning:** 2,830,743 raw flows → **1,830,365** after removing exact duplicates and duplicates in the 12-feature space, with de-duplication done *before* splitting to avoid leakage.
+
+### ⚠️ Honest limitations
+
+- **Unseen attack families:** when trained on Mon–Wed and tested on Thu–Fri, F1 drops to LR 0.748, RF 0.289 and DNN 0.613. The scores above measure recognition of *known* attack types, not zero-day detection.
+- **Binary detector:** it flags attack vs benign. Naming the attack family is a *hypothesis* from the LLM or the analyst, not a classifier output.
+- **Uncalibrated scores:** the confidence bands are margins above the threshold, not probabilities.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Python **3.12** (TensorFlow 2.18 does not support 3.13)
+- Node.js 18+
+- [Ollama](https://ollama.com) _(optional – the offline playbook works without it)_
+
+### Run locally
+
+```bash
+git clone https://github.com/sahilmangtani12/Network-Intrusion-Detection-System.git
+cd Network-Intrusion-Detection-System
+
+python -m venv .venv
+# Windows (cmd):   .venv\Scripts\activate
+# Mac / Linux:     source .venv/bin/activate
+
+pip install -r requirements.txt
+
+ollama pull qwen2.5:3b      # optional, ~2 GB
+python run.py               # opens http://127.0.0.1:8000
+```
+
+The first run builds the React UI automatically. Trained models, the knowledge-base index and two held-out demo CSVs are included, so no dataset download is needed.
+
+### Commands
 
 | Command | What it does |
 |---|---|
-| `python run.py` | Serve API + dashboard (one process) |
-| `python run.py reproduce` | Regenerate **every** number, table and figure from the raw CSVs |
-| `python run.py test` | 29 unit, API and regression tests (LLM forced offline) |
-| `python run.py dev` | Backend with reload + Vite dev server on :5173 |
+| `python run.py` | Serve API + dashboard on port 8000 |
+| `python run.py dev` | Backend with reload + Vite dev server on port 5173 |
+| `python run.py test` | Run the test suite (LLM forced offline) |
+| `python run.py reproduce` | Retrain and regenerate every table and figure from the raw CSVs |
 
-The five-minute evaluation walkthrough, with the offline fallback, is in [docs/DEMO.md](docs/DEMO.md).
+### Try it
 
-**Data.** A fresh clone runs straight away: the trained models, the knowledge-base index and two
-held-out demo samples are committed. To retrain or regenerate everything, put the eight CIC-IDS2017
-*MachineLearningCVE* CSVs in `data/raw/cic-ids2017/` and run `python run.py reproduce`. It also
-downloads the KB sources (MITRE ATT&CK STIX, NIST SP 800-61r3) and builds the 50k-flow sample.
+1. Open the **Analyze** page and run the sample `demo_mixed_2k.csv`
+2. Go to **Alerts**, open a record and click **Write draft**
+3. Edit the draft, then **Approve** or **Reject**
+4. Check the **Audit** page to see the stored prompt, output and decision
 
-## Phase-1 results (held-out test split, mean ± std over seeds 42/43/44)
+## 📁 Project Structure
 
-Threshold chosen on the **validation** split: maximise F1 subject to benign FPR ≤ 1 %. Test touched once.
+```
+src/
+  data/       cleaning, seeded split, demo samples
+  detect/     features, models, training
+  explain/    z-score explanations
+  kb/         ATT&CK + NIST ingestion and TF-IDF index
+  advisory/   prompts, schema, LLM providers, playbooks
+  eval/       metrics, retrieval eval, figures
+backend/app/  FastAPI app, detector service, SQLite audit store
+frontend/     React + Vite dashboard
+artifacts/    trained model bundle, metrics, tables, figures
+tests/        unit, API and regression tests
+```
 
-| Model | Precision | Recall | F1 | ROC-AUC | PR-AUC | FPR |
-|---|---|---|---|---|---|---|
-| Logistic Regression | 0.9400 | 0.7401 | 0.8282 | 0.9485 | 0.8914 | 1.03 % |
-| Random Forest | **0.9938** ± 0.0004 | **0.9849** ± 0.0003 | **0.9894** ± 0.0001 | **0.9998** | **0.9993** | **0.13 %** |
-| DNN 64-32 (report model) | 0.9841 ± 0.0004 | 0.9798 ± 0.0011 | 0.9819 ± 0.0007 | 0.9995 | 0.9982 | 0.34 % |
+## 🔌 API Overview
 
-**Leakage check (temporal split).** Train on Mon–Wed, test on Thu–Fri, so every test attack family is
-unseen. F1 drops to LR 0.748, RF 0.289, DNN 0.613. The random-split scores measure recognition of
-*known* families. Zero-day detection is Phase-2 work (benign-only autoencoder).
-
-**Cleaning.** 2,830,743 raw flows → 1,830,365 after removing 308,381 exact duplicates and 691,997
-duplicates in the 12-feature model space (de-duplication happens before splitting). 99 % of PortScan
-rows are the same 12-feature vector.
-
-**Knowledge base.** 2,375 chunks (706 ATT&CK techniques + mitigations, 146 NIST 800-61r3 chunks).
-TF-IDF Recall@5 = 0.90, MRR = 0.714 on 20 labelled queries (BM25: 0.85 / 0.732).
-
-**Local LLM.** qwen2.5:3b on an RTX 3050 Ti (4 GB): ~80 tok/s, brief p50 ≈ 4.5 s, first token ≈ 0.8 s,
-21/21 schema-valid outputs in the benchmark.
-
-All tables and figures: `artifacts/tables/*.md|csv`, `artifacts/figures/*.png`, `artifacts/metrics.json`.
-
-## What is built (Phase 1) and what is honest about it
-
-| Stage | Phase 1 |
+| Endpoint | Purpose |
 |---|---|
-| Ingestion | CSV upload (≤ 300 MB) with schema check that names missing columns; padded CICFlowMeter headers handled |
-| Preprocessing | Train-median imputation → signed log → standardise; fitted state stored as JSON |
-| Detection | LR / RF / DNN, all served; the DNN runs as numpy matmuls (tested equal to Keras) |
-| Calibration | **None.** Scores are labelled *uncalibrated*; bands are margins above the threshold, not severity |
-| Explanation | Top-5 \|z\| vs benign training baseline (not causal; SHAP in Phase 2) |
-| Knowledge base | ATT&CK + NIST ingested and chunked with stable IDs; TF-IDF prototype; shown as reference only |
-| Advisory | Fixed-section JSON brief; local Ollama → optional Gemini → deterministic playbook; invalid JSON retried once; technique IDs restricted to the A.3 mapping; numbers in the brief are copied from the detector, never from the LLM |
-| Human in the loop | Edit → approve / reject, stored with analyst, notes and final brief; nothing is blocked automatically |
-| Interface | React dashboard with light and dark themes: Analyze, Alerts, Models, Knowledge, Audit, System |
+| `POST /api/detect` | Upload a CSV and score it |
+| `GET /api/analyses/{id}/detections` | Paged, filterable alerts |
+| `GET /api/analyses/{id}/records/{n}` | One flow with its explanation |
+| `POST /api/analyses/{id}/records/{n}/brief` | Stream an AI advisory (NDJSON) |
+| `POST /api/decisions` | Save an analyst approve / reject |
+| `GET /api/audit` | Audit trail |
+| `GET /api/kb/search` | Search the knowledge base |
+| `GET /api/health` | System and LLM status |
 
-The file's `Label` column is shown only as a dashed **GT** badge and in "evaluation only" panels.
-It is never passed to the detector or the LLM. The detector is binary, so naming the attack family
-is a *hypothesis* proposed by the LLM, or chosen by the analyst. A multi-class model replaces this in Phase 2.
+Interactive docs are available at `/docs` while the server is running.
 
-## Layout
+## ⚙️ Configuration
 
-```
-src/data       clean.py (dedupe, data card) · split.py (seeded) · make_samples.py (test split only)
-src/detect     features.py · models.py · train.py
-src/explain    zscore.py
-src/kb         ingest_attack.py · ingest_nist.py · chunk.py · index.py · build.py
-src/advisory   schema.py · prompts.py · providers.py · generate.py · playbooks/
-src/eval       detection.py · retrieval.py · figures.py
-backend/app    FastAPI (main.py) · detector.py · store.py (SQLite audit)
-frontend       React + Vite + Tailwind (fonts bundled for offline use)
-artifacts      model_bundle/ · metrics.json · data_card.json · tables/ · figures/ · kb/
-```
+Copy `backend/.env.example` to `backend/.env` (done automatically on first run):
 
-## Configuration (`backend/.env`, copied from `.env.example`)
+| Variable | Default | Description |
+|---|---|---|
+| `LLM_PROVIDERS` | `ollama` | Provider chain; add `gemini` for the cloud option |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Local model name |
+| `LLM_TIMEOUT_S` | `60` | Raise this on machines without a GPU |
+| `GEMINI_API_KEY` | – | Only needed if `gemini` is enabled |
+| `MAX_UPLOAD_MB` | `300` | Upload size limit |
 
-`LLM_PROVIDERS=ollama` (add `gemini` plus `GEMINI_API_KEY` for the optional cloud tier) ·
-`OLLAMA_MODEL=qwen2.5:3b` · `MAX_UPLOAD_MB=300` · `CORS_ORIGINS`. Never commit `.env`.
+Never commit `.env`.
+
+## 🔭 Roadmap
+
+- [ ] Multi-class model to name attack families directly
+- [ ] Benign-only autoencoder for zero-day detection
+- [ ] SHAP-based explanations
+- [ ] Retrieval-augmented advisories using the ATT&CK/NIST knowledge base
+- [ ] Docker image and hosted demo
+
+## 👤 Author
+
+**Sahil Mangtani** – Computer Engineering student, Thadomal Shahani Engineering College, Mumbai
+
+[GitHub](https://github.com/sahilmangtani12) · sahilmangtani70@gmail.com
+
+## 📚 Acknowledgements
+
+- [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html) dataset, Canadian Institute for Cybersecurity
+- [MITRE ATT&CK](https://attack.mitre.org/) and NIST SP 800-61r3
