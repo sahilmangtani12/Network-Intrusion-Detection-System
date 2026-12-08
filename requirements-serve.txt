@@ -1,0 +1,12 @@
+# Runtime-only dependencies for deployment (no TensorFlow: the DNN is served with numpy).
+# Versions match requirements.txt so the pickled Random Forest loads identically.
+numpy==2.0.2
+pandas==2.2.3
+scikit-learn==1.5.2
+joblib==1.4.2
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pydantic==2.10.4
+httpx==0.28.1
+python-dotenv==1.0.1
