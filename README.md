@@ -23,11 +23,11 @@ A full-stack intrusion detection platform. Machine-learning models score network
 
 | Analyze | Alerts |
 |---|---|
-| ![Analyze](docs/screenshots/analyze.png) | ![Alerts](docs/screenshots/alerts.png) |
+| ![Analyze](docs/screenshots/Analyze) | ![Alerts](docs/screenshots/Alerts) |
 
 | AI Advisory Draft | Audit Trail |
 |---|---|
-| ![Draft](docs/screenshots/draft.png) | ![Audit](docs/screenshots/audit.png) |
+| ![Draft](docs/screenshots/Draft) | ![Audit](docs/screenshots/Audit) |
 
 ## 🏗️ How It Works
 
