@@ -2,7 +2,7 @@
 
 A full-stack intrusion detection platform. Machine-learning models score network flows from **CIC-IDS2017**, every alert is explained against normal traffic, a **local LLM (Ollama)** drafts a structured security advisory, and a human analyst **edits, approves or rejects** it. Every prompt, model output and decision is stored in an audit trail.
 
-> 🔗 **Live Demo:** _coming soon_ &nbsp;|&nbsp; 💻 **Stack:** Python · FastAPI · TensorFlow · scikit-learn · React · Ollama · SQLite
+> 🔗 **Live Demo:** https://nids-2zde.onrender.com &nbsp;|&nbsp; 💻 **Stack:** Python · FastAPI · TensorFlow · scikit-learn · React · Ollama · SQLite
 
 ---
 
